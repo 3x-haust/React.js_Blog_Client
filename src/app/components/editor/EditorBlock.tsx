@@ -18,11 +18,15 @@ interface EditorBlockProps {
   index: number;
   isSelected?: boolean;
   onToggleSelect?: (id: string, multi: boolean, shift: boolean, index: number) => void;
+  onEditStart?: () => void;
   onUpdate: (id: string, updates: Partial<ContentBlock>) => void;
   onDelete: (id: string) => void;
   onMove: (fromIndex: number, toIndex: number) => void;
   onInsertBlock?: (type: BlockType, index: number) => void;
 }
+
+const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+const NON_SELECTING_SELECTOR = `${EDITABLE_SELECTOR}, button:not([data-block-handle]), a, label, iframe, [role="combobox"], [role="option"], [role="listbox"]`;
 
 interface DragItem {
   index: number;
@@ -33,7 +37,7 @@ interface ChecklistItem {
   text: string;
 }
 
-export function EditorBlock({ block, index, isSelected = false, onToggleSelect, onUpdate, onDelete, onMove, onInsertBlock }: EditorBlockProps) {
+export function EditorBlock({ block, index, isSelected = false, onToggleSelect, onEditStart, onUpdate, onDelete, onMove, onInsertBlock }: EditorBlockProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const blockRef = useRef<HTMLDivElement | null>(null);
   const isDividerOrLinebreakBlock = block.type === 'divider' || block.type === 'linebreak';
@@ -562,9 +566,15 @@ export function EditorBlock({ block, index, isSelected = false, onToggleSelect, 
         drop(node);
       }}
       data-block-id={block.id}
-      className={`group relative py-4 pl-10 pr-12 border transition-colors rounded-md select-none [&_textarea]:select-text [&_.ql-editor]:select-text ${isSelected ? 'border-primary/60 bg-primary/5' : isOverCurrent ? 'border-primary/40 bg-muted/20' : 'border-transparent hover:border-border/60 hover:bg-muted/20'} ${isDragging ? 'opacity-50' : 'opacity-100'}`}
+      className={`group relative py-4 pl-10 pr-12 border transition-colors rounded-md select-none [&_textarea]:select-text [&_input]:select-text [&_.ql-editor]:select-text ${isSelected ? 'border-primary/60 bg-primary/5' : isOverCurrent ? 'border-primary/40 bg-muted/20' : 'border-transparent hover:border-border/60 hover:bg-muted/20'} ${isDragging ? 'opacity-50' : 'opacity-100'}`}
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches(EDITABLE_SELECTOR)) {
+          onEditStart?.();
+        }
+      }}
       onClick={(e) => {
         if (!onToggleSelect) return;
+        if ((e.target as HTMLElement).closest(NON_SELECTING_SELECTOR)) return;
         onToggleSelect(block.id, e.metaKey || e.ctrlKey, e.shiftKey, index);
       }}
     >
@@ -575,6 +585,9 @@ export function EditorBlock({ block, index, isSelected = false, onToggleSelect, 
           ref={(node) => {
             drag(node);
           }}
+          type="button"
+          data-block-handle
+          title="클릭해서 선택 · 드래그해서 이동"
           className="p-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
         >
           <GripVertical className="w-4 h-4 text-muted-foreground" />

@@ -21,5 +21,18 @@ export const formatElapsedTimeKo = (isoDate: string): string => {
     return `${Math.floor(diffMs / HOUR_MS)}시간 전`;
   }
 
-  return `${Math.floor(diffMs / DAY_MS)}일 전`;
+  const days = Math.floor(diffMs / DAY_MS);
+  if (days < 7) {
+    return `${days}일 전`;
+  }
+
+  if (days < 30) {
+    return `${Math.floor(days / 7)}주 전`;
+  }
+
+  if (days < 365) {
+    return `${Math.floor(days / 30)}개월 전`;
+  }
+
+  return `${Math.floor(days / 365)}년 전`;
 };

@@ -5,6 +5,17 @@ import { Post } from '../types';
 import { Card } from './ui/card';
 import { formatElapsedTimeKo } from '../lib/time';
 
+const toPlainText = (markdown: string): string =>
+  markdown
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/(\*\*|__|~~)(.+?)\1/g, '$2')
+    .replace(/\*(\S(?:.*?\S)?)\*/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 interface PostCardProps {
   post: Post;
   index: number;
@@ -58,7 +69,7 @@ export function PostCard({ post, index }: PostCardProps) {
             </h2>
 
             <p className="text-sm text-muted-foreground mb-4 line-clamp-2 flex-1">
-              {post.content.find(block => block.type === 'paragraph')?.content || ''}
+              {toPlainText(post.content.find(block => block.type === 'paragraph')?.content || '')}
             </p>
 
             <div className="flex items-center gap-4 text-xs text-muted-foreground">

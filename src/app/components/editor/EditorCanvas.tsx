@@ -168,6 +168,7 @@ export function EditorCanvas({ content, onChange }: EditorCanvasProps) {
   };
 
   const handleToggleSelect = useCallback((id: string, multi: boolean, shift: boolean, index: number) => {
+    canvasRef.current?.focus({ preventScroll: true });
     setSelectedIds((prev) => {
       if (shift && lastClickedIndexRef.current >= 0) {
         const from = Math.min(lastClickedIndexRef.current, index);
@@ -196,6 +197,10 @@ export function EditorCanvas({ content, onChange }: EditorCanvasProps) {
       return new Set([id]);
     });
   }, [content]);
+
+  const handleEditStart = useCallback(() => {
+    setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()));
+  }, []);
 
   const handleCopySelected = () => {
     const ordered = content.filter((b) => selectedIds.has(b.id));
@@ -240,6 +245,7 @@ export function EditorCanvas({ content, onChange }: EditorCanvasProps) {
   };
 
   const handleCanvasKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
     const isMac = navigator.platform.toUpperCase().includes('MAC');
     const metaKey = isMac ? e.metaKey : e.ctrlKey;
 
@@ -280,9 +286,12 @@ export function EditorCanvas({ content, onChange }: EditorCanvasProps) {
       className={`group relative min-h-[500px] px-3 py-4 pb-14 outline-none ${isOver ? 'bg-muted/40' : ''}`}
     >
       {selectedIds.size > 0 && (
-        <div className="sticky top-2 z-20 mb-3 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm shadow-md">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm shadow-lg"
+        >
           <span className="text-muted-foreground">{selectedIds.size}개 선택됨</span>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="flex items-center gap-1">
             <Button size="sm" variant="ghost" onClick={handleCopySelected} title="복사 (⌘C)">
               <Copy className="w-3.5 h-3.5 mr-1" />
               복사
@@ -317,6 +326,7 @@ export function EditorCanvas({ content, onChange }: EditorCanvasProps) {
                 index={index}
                 isSelected={selectedIds.has(block.id)}
                 onToggleSelect={handleToggleSelect}
+                onEditStart={handleEditStart}
                 onUpdate={handleUpdateBlock}
                 onDelete={handleDeleteBlock}
                 onMove={handleMoveBlock}
