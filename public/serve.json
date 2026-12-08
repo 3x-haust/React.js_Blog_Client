@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/company", "destination": "/company.html" }
+  ]
+}
